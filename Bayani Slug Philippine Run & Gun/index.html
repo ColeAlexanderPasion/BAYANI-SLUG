@@ -2,44 +2,183 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>BAYANI BLITZ - Filipino Run & Gun</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
+
+  html, body {
     background: #000;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    font-family: 'Courier New', monospace;
+  }
+
+  body {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
+  }
+
+  #canvasWrap {
+    position: relative;
+    width: 100%;
+    display: flex;
     justify-content: center;
-    min-height: 100vh;
-    font-family: 'Courier New', monospace;
-    overflow: hidden;
   }
+
   #gameCanvas {
-    border: 3px solid #f0c040;
+    border: 2px solid #f0c040;
     image-rendering: pixelated;
+    image-rendering: crisp-edges;
     cursor: crosshair;
+    display: block;
+    /* JS will set exact px size */
   }
+
   #ui {
     color: #f0c040;
-    font-size: 12px;
-    text-align: center;
-    margin-top: 4px;
-    letter-spacing: 2px;
-  }
-  #instructions {
-    color: #aaa;
-    font-size: 10px;
+    font-size: 11px;
     text-align: center;
     margin-top: 2px;
+    letter-spacing: 1px;
+    white-space: nowrap;
   }
+
+  /* ── MOBILE TOUCH CONTROLS ───────────────────────────── */
+  #touchControls {
+    display: none; /* shown only on touch devices via JS */
+    width: 100%;
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Left side: D-pad */
+  #dpad {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    width: 140px;
+    height: 140px;
+  }
+
+  .dpad-btn {
+    position: absolute;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,200,0,0.5);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #f0c040;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.05s;
+  }
+  .dpad-btn:active, .dpad-btn.pressed {
+    background: rgba(240,192,0,0.35);
+  }
+
+  /* Cross layout: center 50px, arms 44px wide */
+  #btn-left  { width: 44px; height: 50px; left: 0;   top: 45px; border-radius: 8px 0 0 8px; }
+  #btn-right { width: 44px; height: 50px; right: 0;  top: 45px; border-radius: 0 8px 8px 0; }
+  #btn-up    { width: 50px; height: 44px; left: 45px; top: 0;   border-radius: 8px 8px 0 0; }
+  #btn-down  { width: 50px; height: 44px; left: 45px; bottom: 0; border-radius: 0 0 8px 8px; }
+
+  /* Right side: action buttons */
+  #actionBtns {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    width: 180px;
+    height: 140px;
+  }
+
+  .action-btn {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,200,0,0.6);
+    background: rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: #fff;
+    line-height: 1.1;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.05s;
+  }
+  .action-btn:active, .action-btn.pressed {
+    background: rgba(240,192,0,0.4);
+  }
+
+  /* Diamond layout */
+  #btn-jump    { bottom: 88px; right: 64px;  background: rgba(0,180,255,0.2);  border-color: #0af; color: #0af; }
+  #btn-shoot   { bottom: 44px; right: 4px;   background: rgba(255,80,0,0.2);   border-color: #f80; color: #f80; }
+  #btn-grenade { bottom: 44px; right: 124px; background: rgba(100,220,0,0.2);  border-color: #8f0; color: #8f0; }
+  #btn-special { bottom: 0px;  right: 64px;  background: rgba(200,0,255,0.2);  border-color: #f0f; color: #f0f; font-size: 8px; }
+
+  /* Enter button (title/menu screens) */
+  #btn-enter {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 20px;
+    width: 160px;
+    height: 48px;
+    border-radius: 12px;
+    border: 2px solid #f0c040;
+    background: rgba(240,192,0,0.15);
+    color: #f0c040;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #btn-enter:active { background: rgba(240,192,0,0.4); }
 </style>
 </head>
 <body>
-<canvas id="gameCanvas" width="800" height="450"></canvas>
-<div id="ui">BAYANI BLITZ — PILIPINAS RUN & GUN</div>
-<div id="instructions">WASD / ARROW KEYS: Move | W or UP: Jump | S or DOWN: Crouch | X: Shoot | C: Grenade | SHIFT: Special | ENTER: Start</div>
+<div id="canvasWrap">
+  <canvas id="gameCanvas" width="800" height="450"></canvas>
+</div>
+<div id="ui">BAYANI BLITZ — PILIPINAS RUN &amp; GUN</div>
+
+<!-- ── MOBILE TOUCH CONTROLS ───────────────────────── -->
+<div id="touchControls">
+
+  <!-- D-Pad (left side) -->
+  <div id="dpad">
+    <div class="dpad-btn" id="btn-left">◀</div>
+    <div class="dpad-btn" id="btn-right">▶</div>
+    <div class="dpad-btn" id="btn-up">▲</div>
+    <div class="dpad-btn" id="btn-down">▼</div>
+  </div>
+
+  <!-- Action buttons (right side) -->
+  <div id="actionBtns">
+    <div class="action-btn" id="btn-jump">JUMP<br>W/↑</div>
+    <div class="action-btn" id="btn-shoot">SHOOT<br>X</div>
+    <div class="action-btn" id="btn-grenade">GREN<br>C</div>
+    <div class="action-btn" id="btn-special">SPECIAL<br>SHIFT</div>
+  </div>
+
+  <!-- Enter / confirm button shown on menus -->
+  <div id="btn-enter">▶ START / OK</div>
+
+</div>
 
 <script>
 // ============================================================
@@ -1579,8 +1718,137 @@ function gameLoop() {
   }
 
   clearJustPressed();
+  if (typeof updateEnterBtnVisibility === 'function') updateEnterBtnVisibility();
   requestAnimationFrame(gameLoop);
 }
+
+// ─── RESPONSIVE CANVAS SCALING ───────────────────────────
+// Scales the 800×450 canvas to fit any screen while keeping aspect ratio.
+function resizeCanvas() {
+  const GAME_W = 800, GAME_H = 450;
+
+  // How much vertical space is left after the UI label and touch controls
+  const isMobile = 'ontouchstart' in window;
+  const touchH = isMobile ? 160 : 0;      // reserve space for touch pad
+  const uiH    = 20;
+  const availW = window.innerWidth;
+  const availH = window.innerHeight - uiH - touchH;
+
+  let scale = Math.min(availW / GAME_W, availH / GAME_H);
+  scale = Math.max(scale, 0.3); // never too tiny
+
+  const dispW = Math.floor(GAME_W * scale);
+  const dispH = Math.floor(GAME_H * scale);
+
+  const c = document.getElementById('gameCanvas');
+  c.style.width  = dispW + 'px';
+  c.style.height = dispH + 'px';
+
+  // Size the touch controls container to same width as canvas
+  const tc = document.getElementById('touchControls');
+  if (isMobile) {
+    tc.style.display = 'block';
+    tc.style.width   = dispW + 'px';
+    tc.style.height  = '155px';
+    // Hide keyboard hint on mobile
+    const ui = document.getElementById('ui');
+    if (ui) ui.style.fontSize = '9px';
+  }
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ─── TOUCH → KEY MAPPING ─────────────────────────────────
+// Each touch button injects into the same keys/justPressed maps
+// that keyboard input uses, so all game logic stays unchanged.
+
+// Map button-id → which key codes it should simulate
+const TOUCH_MAP = {
+  'btn-left':    { hold: 'ArrowLeft' },
+  'btn-right':   { hold: 'ArrowRight' },
+  'btn-up':      { tap:  'ArrowUp' },   // jump (justPressed only)
+  'btn-down':    { hold: 'ArrowDown' },
+  'btn-jump':    { tap:  'KeyW' },       // jump via W mapping
+  'btn-shoot':   { hold: 'KeyX' },
+  'btn-grenade': { tap:  'KeyC' },
+  'btn-special': { tap:  'ShiftLeft' },
+  'btn-enter':   { tap:  'Enter' },
+};
+
+// Track which touch identifiers are currently held on which button
+const touchHeld = {}; // buttonId → Set of touch identifiers
+
+function touchKeyDown(btnId) {
+  const map = TOUCH_MAP[btnId];
+  if (!map) return;
+  const code = map.hold || map.tap;
+  if (!keys[code]) justPressed[code] = true;
+  keys[code] = true;
+  document.getElementById(btnId)?.classList.add('pressed');
+}
+
+function touchKeyUp(btnId) {
+  const map = TOUCH_MAP[btnId];
+  if (!map) return;
+  const code = map.hold || map.tap;
+  // For tap-only buttons clear immediately; hold buttons clear on release
+  if (map.hold) keys[code] = false;
+  // tap buttons: justPressed was already set on down — clear key state too
+  if (map.tap)  keys[code] = false;
+  document.getElementById(btnId)?.classList.remove('pressed');
+}
+
+// Attach touch listeners to every button
+Object.keys(TOUCH_MAP).forEach(btnId => {
+  const el = document.getElementById(btnId);
+  if (!el) return;
+
+  el.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (!touchHeld[btnId]) touchHeld[btnId] = new Set();
+      touchHeld[btnId].add(t.identifier);
+    }
+    touchKeyDown(btnId);
+  }, { passive: false });
+
+  el.addEventListener('touchend', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      touchHeld[btnId]?.delete(t.identifier);
+    }
+    if (!touchHeld[btnId] || touchHeld[btnId].size === 0) {
+      touchKeyUp(btnId);
+    }
+  }, { passive: false });
+
+  el.addEventListener('touchcancel', e => {
+    e.preventDefault();
+    touchHeld[btnId]?.clear();
+    touchKeyUp(btnId);
+  }, { passive: false });
+});
+
+// Show/hide the Enter button only on non-playing screens
+// (so it doesn't cover the game during play)
+function updateEnterBtnVisibility() {
+  const btn = document.getElementById('btn-enter');
+  const dpad = document.getElementById('dpad');
+  const actionBtns = document.getElementById('actionBtns');
+  if (!btn) return;
+  const isMenu = gameState !== STATE.PLAYING;
+  btn.style.display     = isMenu ? 'flex' : 'none';
+  dpad.style.display        = isMenu ? 'none' : 'block';
+  actionBtns.style.display  = isMenu ? 'none' : 'block';
+}
+
+// Hook into the game loop to update button visibility each frame
+const _origGameLoop = gameLoop;
+// We patch clearJustPressed to also call the visibility update
+const _origClear = clearJustPressed;
+// Instead, add a post-frame hook by wrapping requestAnimationFrame call:
+// Already handled — just call updateEnterBtnVisibility inside gameLoop below.
 
 // ─── START ────────────────────────────────────────────────
 gameLoop();
